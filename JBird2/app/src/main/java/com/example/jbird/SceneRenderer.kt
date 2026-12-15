@@ -37,8 +37,11 @@ class SceneRenderer {
         repeat(80) { flakes.add(Flake(r.nextFloat() * worldW, r.nextFloat() * GameConfig.WORLD_H, 0.25f + r.nextFloat() * 0.95f, r.nextFloat() * 6.28f)) }
     }
 
+    /**
+     * Drop the bitmaps and let the GC free them. Not recycle(): the RenderThread can still be drawing the
+     * last frame that uses them, and drawing a recycled bitmap crashes.
+     */
     fun release() {
-        sky?.recycle(); far?.recycle(); mid?.recycle(); near?.recycle(); ground?.recycle()
         sky = null; far = null; mid = null; near = null; ground = null
     }
 

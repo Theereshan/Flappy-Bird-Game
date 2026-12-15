@@ -5,12 +5,12 @@ import android.app.Activity
 import android.content.Context
 import android.graphics.*
 import android.graphics.drawable.GradientDrawable
-import android.os.Build
 import android.view.MotionEvent
 import android.view.View
-import android.view.WindowInsets
-import android.view.WindowInsetsController
 import android.view.WindowManager
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import android.widget.TextView
 import kotlin.math.cos
 import kotlin.math.sin
@@ -60,21 +60,20 @@ object Ui {
         setPadding(dpi(c, 12f), dpi(c, 7f), dpi(c, 12f), dpi(c, 7f))
     }
 
-    /** Edge-to-edge, no status/nav bars (replaces the deprecated FLAG_FULLSCREEN-only approach). */
-    @Suppress("DEPRECATION")
+    /**
+     * Full screen with the status/nav bars hidden (swipe to peek).
+     * Uses androidx WindowInsetsControllerCompat, which works on every API level. `window.decorView`
+     * is read first: it creates the decor view, which must exist before an insets controller does
+     * (calling window.insetsController before setContentView returned a null decor and crashed on launch).
+     */
     fun immersive(a: Activity) {
-        a.window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            a.window.setDecorFitsSystemWindows(false)
-            a.window.insetsController?.let {
-                it.hide(WindowInsets.Type.statusBars() or WindowInsets.Type.navigationBars())
-                it.systemBarsBehavior = WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-            }
-        } else {
-            a.window.setFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN, WindowManager.LayoutParams.FLAG_FULLSCREEN)
-            a.window.decorView.systemUiVisibility = (View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or View.SYSTEM_UI_FLAG_FULLSCREEN
-                or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_LAYOUT_STABLE
-                or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION)
+        val w = a.window
+        w.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        val decor = w.decorView
+        WindowCompat.setDecorFitsSystemWindows(w, false)
+        WindowInsetsControllerCompat(w, decor).apply {
+            hide(WindowInsetsCompat.Type.systemBars())
+            systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         }
     }
 }
